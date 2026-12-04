@@ -51,17 +51,18 @@ dialog label{display:block;margin-bottom:10px;font-size:12px;color:var(--s)}dial
 <div id="v"></div></main>
 <dialog id="dg"></dialog>
 <script>
+let LS;try{LS=window.localStorage;LS.getItem('x')}catch(e){LS={}}
 const $=s=>document.querySelector(s),ST=['Novo pedido','Aguardando arte','Arquivo enviado à cliente','Aguardando aprovação da cliente','Enviar para impressão','Aguardando fornecedor','Em produção / montagem','Postar nos Correios','Pedido despachado','Finalizado — entregue'],
 PR=['Convites','Caixinhas personalizadas','Sacolinhas','Cadernos','Planners','Adesivos','Tags','Menus','Save the Date','Lembranças','Kits personalizados','Papelaria para debutantes','Papelaria para casamentos','Papelaria para aniversários'],
 K=['o','c','m','l'];
-let S=JSON.parse(localStorage.mcd||'{"o":{},"c":{},"m":{},"l":{},"d":{}}'),C=JSON.parse(localStorage.mcc||'{}'),V='home',dirty=0;
-const sv=()=>localStorage.mcc=JSON.stringify(C),uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6),R=k=>Object.values(S[k]),
+let S=JSON.parse(LS.mcd||'{"o":{},"c":{},"m":{},"l":{},"d":{}}'),C=JSON.parse(LS.mcc||'{}'),V='home',dirty=0;
+const sv=()=>LS.mcc=JSON.stringify(C),uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6),R=k=>Object.values(S[k]),
 brl=v=>(+v||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'}),
 today=()=>new Date().toLocaleDateString('sv',{timeZone:'America/Sao_Paulo'}),dd=d=>Math.round((new Date(d)-new Date(today()))/864e5),
 esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])),fd=d=>d?d.split('-').reverse().join('/'):'—',
 put=(k,o)=>{o.u=Date.now();S[k][o.id]=o},rm=(k,id)=>{delete S[k][id];S.d[id]=Date.now()},
 log=x=>put('l',{id:uid(),t:Date.now(),x,by:C.who}),
-save=()=>{localStorage.mcd=JSON.stringify(S);dirty=1;render();setTimeout(sync,600)},
+save=()=>{LS.mcd=JSON.stringify(S);dirty=1;render();setTimeout(sync,600)},
 late=o=>o.st<9&&o.ent&&dd(o.ent)<0,sal=o=>(o.tot||0)-(o.rec||0),tgl=i=>{const e=$('#'+i);e.style.display=e.style.display=='block'?'none':'block'};
 function form(t,f,v,ok,del,lb){const d=$('#dg');d.innerHTML=`<form><h3>${t}</h3>${f.map(([k,l,ty,x,rq])=>`<label>${l}${rq?' *':''}${ty=='select'?`<select name=${k}>${x.map(o=>Array.isArray(o)?o:[o,o]).map(o=>`<option value="${o[0]}"${(v[k]??'')==o[0]?' selected':''}>${o[1]}</option>`).join('')}</select>`:ty=='textarea'?`<textarea name=${k}>${esc(v[k])}</textarea>`:`<input name=${k} type=${ty} ${ty=='number'?'step=.01':''} value="${esc(v[k])}" ${x?`list=${x}`:''} ${rq?'required':''}>`}</label>`).join('')}
 <div class=bt><button class=p>${lb||'Salvar'}</button>${del?'<button type=button id=xd class=r>Excluir</button>':''}${lb?'':'<button type=button onclick="dg.close()">Cancelar</button>'}</div></form>`;
@@ -109,7 +110,7 @@ function merge(r){let ch=0;for(const k of K)for(const id in r[k]||{}){const a=S[
 for(const id in r.d||{})if(r.d[id]>(S.d[id]||0))S.d[id]=r.d[id];for(const k of K)for(const id in S[k])if((S.d[id]||0)>=S[k][id].u){delete S[k][id];ch=1}return ch}
 const st=t=>$('#sy').textContent=t;
 async function sync(m){if(!C.url)return;try{const r=await(await fetch(C.url+'?k='+encodeURIComponent(C.key||''))).json();if(r.erro)throw 0;const ch=merge(r);
-if(ch||dirty||m){await fetch(C.url,{method:'POST',body:JSON.stringify({k:C.key||'',d:S})});dirty=0}localStorage.mcd=JSON.stringify(S);st('Sincronizado às '+new Date().toLocaleTimeString('pt-BR'));if(ch)render()}catch(e){st('Falha ao sincronizar')}}
+if(ch||dirty||m){await fetch(C.url,{method:'POST',body:JSON.stringify({k:C.key||'',d:S})});dirty=0}LS.mcd=JSON.stringify(S);st('Sincronizado às '+new Date().toLocaleTimeString('pt-BR'));if(ch)render()}catch(e){st('Falha ao sincronizar')}}
 const NV=[['home','⌂','Início'],['ped','▤','Pedidos'],['kan','▦','Produção'],['cli','☺','Clientes'],['chat','✉','Chat'],['cfg','⚙','Config.']];
 function go(v){V=v;render()}
 function render(){$('#nv').innerHTML=NV.map(n=>`<button class="${V==n[0]?'on':''}" onclick="go('${n[0]}')"><span>${n[1]}</span>${n[2]}</button>`).join('');
